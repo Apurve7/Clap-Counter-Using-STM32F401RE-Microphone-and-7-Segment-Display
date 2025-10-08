@@ -1,0 +1,68 @@
+To display count on 7 segment display :#include "mbed.h"
+
+// --- 7-Segment Display Setup (from your code) ---
+// Pins for a common-anode display
+DigitalOut A(D2);
+DigitalOut B(D3);
+DigitalOut C(D4);
+DigitalOut D(D5);
+DigitalOut E(D6);
+DigitalOut F(D7);
+DigitalOut G(D8);
+
+// --- Microphone Setup ---
+AnalogIn microphone(A0);
+
+// --- Configuration and State ---
+const float THRESHOLD = 0.6f; // Adjust for your mic's sensitivity
+int clap_count = 0;
+bool clap_in_progress = false; // Flag to count each clap only once
+
+// --- Helper Function to Display a Digit (from your code) ---
+// For common-anode: 0 = Segment ON, 1 = Segment OFF
+void Display(int disp) {
+    switch(disp) {
+        case 0 : A=0; B=0; C=0; D=0; E=0; F=0; G=1; break;
+        case 1 : A=1; B=0; C=0; D=1; E=1; F=1; G=1; break;
+        case 2 : A=0; B=0; C=1; D=0; E=0; F=1; G=0; break;
+        case 3 : A=0; B=0; C=0; D=0; E=1; F=1; G=0; break;
+        case 4 : A=1; B=0; C=0; D=1; E=1; F=0; G=0; break;
+        case 5 : A=0; B=1; C=0; D=0; E=1; F=0; G=0; break;
+        case 6 : A=0; B=1; C=0; D=0; E=0; F=0; G=0; break;
+        case 7 : A=0; B=0; C=0; D=1; E=1; F=1; G=1; break;
+        case 8 : A=0; B=0; C=0; D=0; E=0; F=0; G=0; break;
+        case 9 : A=0; B=0; C=0; D=0; E=1; F=0; G=0; break;
+    }
+}
+
+int main() {
+    // Start by displaying '0'
+    Display(0);
+
+    while (1) {
+        float sound_level = microphone.read();
+
+        // Check for the START of a new clap
+        if (sound_level > THRESHOLD && !clap_in_progress) {
+            // A new clap is detected!
+            clap_in_progress = true; // Set flag to prevent recounting
+            clap_count++;            // Increment the counter
+
+            // Update the 7-segment display with the new count
+            // The count will wrap from 9 back to 0
+            Display(clap_count % 10);
+
+            // Optional: Print to the serial monitor for debugging
+            printf("Clap detected! Count is now: %d\n", clap_count);
+        }
+
+        // Reset the flag once the sound goes quiet
+        // This makes the system ready for the next clap
+        if (sound_level < THRESHOLD) {
+            clap_in_progress = false;
+        }
+        
+        // A short delay for stability
+        ThisThread::sleep_for(50ms);
+    }
+}
